@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StudentDetailPage } from './StudentDetailPage';
+import { BranchSelector } from '../components/BranchSelector';
 import { renderApp, mockApi, ok, problem, deferred, DHAKA, CTG, BRANCH_KEY } from '../test/utils';
 import { student, PAY1, PAY2_REVERSED } from '../test/fixtures';
 
@@ -126,6 +127,20 @@ describe('Take payment form', () => {
     await screen.findByRole('status');
   });
 
+  it('locks the inputs while a payment is being saved, so its key cannot change mid-request', async () => {
+    const d = deferred<{ status: number; body: unknown }>();
+    setup({ 'POST /students/5/payments': () => d.promise });
+    view();
+    await ready();
+    await userEvent.type(amount(), '1000');
+    await userEvent.click(takeBtn());
+    expect(amount()).toBeDisabled();
+    expect(screen.getByLabelText(/received at/i)).toBeDisabled();
+    d.resolve({ status: 201, body: PAY1 });
+    await screen.findByRole('status');
+    expect(amount()).toBeEnabled();
+  });
+
   it('reuses the same key when retried after an error, and a new key after success', async () => {
     let n = 0;
     const api = setup({
@@ -246,6 +261,35 @@ describe('Reverse payment', () => {
     expect(call.body).toEqual({ reason: 'Wrong amount', branchId: 1 });
     expect(call.headers['Idempotency-Key']).toBeTruthy();
     await waitFor(() => expect(screen.queryByLabelText(/reason/i)).not.toBeInTheDocument());
+  });
+
+  it('locks the reason while the reversal is being saved', async () => {
+    const d = deferred<{ status: number; body: unknown }>();
+    setup({ 'POST /payments/11/reversal': () => d.promise });
+    view();
+    await open();
+    await userEvent.type(screen.getByLabelText(/reason/i), 'Oops');
+    await userEvent.click(confirm());
+    expect(screen.getByLabelText(/reason/i)).toBeDisabled();
+    d.resolve({ status: 201, body: {} });
+  });
+
+  it('uses a new key when the branch changes before a retry, so the server does not see a reused key', async () => {
+    let n = 0;
+    const api = setup({
+      'POST /payments/11/reversal': () => (++n === 1 ? problem(500, 'Server error, try again.', 'internal_error') : ok({}, 201)),
+    });
+    renderApp(<><BranchSelector /><StudentDetailPage /></>, { route: '/students/5', path: '/students/:id' });
+    await open();
+    await userEvent.type(screen.getByLabelText(/reason/i), 'Oops');
+    await userEvent.click(confirm());
+    await screen.findByText('Server error, try again.');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /branch/i }), '2');
+    await userEvent.click(confirm());
+    await waitFor(() => expect(api.callsTo('POST /payments/11/reversal')).toHaveLength(2));
+    const [first, second] = api.callsTo('POST /payments/11/reversal');
+    expect(second.body).toEqual({ reason: 'Oops', branchId: 2 });
+    expect(second.headers['Idempotency-Key']).not.toBe(first.headers['Idempotency-Key']);
   });
 
   it('double click sends one request', async () => {

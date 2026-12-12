@@ -27,6 +27,27 @@ describe('api client', () => {
     expect(getApiBaseUrl()).toBe('https://api.example.test');
   });
 
+  it('turns a 2xx response that is not JSON into the generic message, not a raw parser error', async () => {
+    fetchMock.mockResolvedValue(new Response('<html>proxy page</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }));
+    const error = await apiRequest('/students').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).message).toMatch(/Something went wrong/);
+  });
+
+  it('gives every request a time limit', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, [], 'application/json'));
+    await apiRequest('/students');
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('says a timed-out request may be retried safely', async () => {
+    fetchMock.mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
+    const error = (await apiRequest('/students').catch((e: unknown) => e)) as ApiError;
+    expect(error.code).toBe('timeout');
+    expect(error.message).toMatch(/did not answer in time/i);
+  });
+
   it('sends JSON body and Idempotency-Key header', async () => {
     fetchMock.mockResolvedValue(jsonResponse(201, { id: 1 }, 'application/json'));
     await apiRequest('/students/1/payments', { method: 'POST', body: { amount: 5 }, idempotencyKey: 'key-1' });

@@ -97,6 +97,8 @@ describe('AdmissionPage', () => {
     await userEvent.dblClick(save);
     expect(api.callsTo('POST /students')).toHaveLength(1);
     expect(screen.getByRole('button', { name: /saving/i })).toBeDisabled();
+    expect(screen.getByLabelText(/student name/i)).toBeDisabled(); // no edit can change the key mid-request
+    expect(screen.getByLabelText(/discount/i)).toBeDisabled();
     d.resolve({ status: 201, body: RESULT });
     await screen.findByRole('region', { name: /admission result/i });
   });
