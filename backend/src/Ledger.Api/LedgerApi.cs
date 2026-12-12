@@ -20,6 +20,9 @@ public static class LedgerApi
             builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
         }
 
+        // Every request body here is a small JSON object; refuse anything larger than 64 KB.
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 64 * 1024);
+
         var config = builder.Configuration;
         var postgres = LedgerSettings.PostgresConnectionString(config);
         var redis = LedgerSettings.RedisConfiguration(config);
@@ -31,6 +34,7 @@ public static class LedgerApi
         services.AddSingleton<CatalogCache>();
         services.AddSingleton<ApiJson>();
         services.AddScoped<IdempotencyGuard>();
+        services.AddHostedService<IdempotencyPurgeService>();
 
         services.ConfigureHttpJsonOptions(options => ApiJson.Configure(options.SerializerOptions));
         services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true); // handled by ApiExceptionHandler
@@ -39,8 +43,8 @@ public static class LedgerApi
         services.AddOpenApi();
         services.AddCors(options => options.AddPolicy(UiCorsPolicy, policy => policy
             .WithOrigins(LedgerSettings.AllowedOrigins(config))
-            .AllowAnyHeader()
-            .AllowAnyMethod()
+            .WithMethods("GET", "POST", "PATCH")
+            .WithHeaders("Accept", "Content-Type", IdempotencyGuard.HeaderName)
             .WithExposedHeaders("Location", JsonTextResult.ReplayedHeader)));
 
         return builder;
@@ -48,6 +52,17 @@ public static class LedgerApi
 
     public static WebApplication UseLedgerApi(this WebApplication app)
     {
+        app.Use((context, next) =>
+        {
+            // Set when the response starts, so error responses written by the exception handler get them too.
+            context.Response.OnStarting(() =>
+            {
+                context.Response.Headers.XContentTypeOptions = "nosniff";
+                context.Response.Headers["Referrer-Policy"] = "no-referrer";
+                return Task.CompletedTask;
+            });
+            return next(context);
+        });
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseCors(UiCorsPolicy);

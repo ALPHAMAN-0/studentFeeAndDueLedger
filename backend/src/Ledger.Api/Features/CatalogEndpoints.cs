@@ -89,7 +89,7 @@ public static class CatalogEndpoints
             return DuplicateName("branch", name);
         }
 
-        await transaction.CommitAsync(ct);
+        await transaction.CommitAsync(CancellationToken.None); // once the work is done, a client hanging up must not abort the commit
         await catalog.InvalidateAsync();
         return TypedResults.Created($"/branches/{branch.Id}", BranchDto.From(branch));
     }

@@ -13,7 +13,7 @@ public sealed record TakePaymentRequest(int? BranchId, long? Amount, string? Rec
 public sealed record ReversePaymentRequest(string? Reason, int? BranchId);
 
 /// <summary>
-/// Taking and reversing payments. Both lock the student's row (SELECT ... FOR UPDATE) first, so payments
+/// Taking and reversing payments. Both lock the student's row (SELECT ... FOR NO KEY UPDATE) first, so payments
 /// and reversals of one student run one after another, across every app instance, and the due is checked
 /// against committed numbers only. The receipt number comes from the branch's counter row, updated in the
 /// same transaction: a failed payment rolls the counter back too, so numbers never have gaps.
@@ -147,10 +147,10 @@ public static class PaymentEndpoints
         var body = json.Serialize(PaymentDto.From(payment));
         if (idempotencyKey is not null)
         {
-            await idempotency.SaveResponseAsync(idempotencyKey, StatusCodes.Status201Created, location, body, ct);
+            await idempotency.SaveResponseAsync(idempotencyKey, StatusCodes.Status201Created, location, body, CancellationToken.None);
         }
 
-        await transaction.CommitAsync(ct);
+        await transaction.CommitAsync(CancellationToken.None); // once the work is done, a client hanging up must not abort the commit
         return new JsonTextResult(StatusCodes.Status201Created, body, location);
     }
 
@@ -220,16 +220,16 @@ public static class PaymentEndpoints
         var body = json.Serialize(ReversalDto.From(reversal, payment.Branch, performedAt));
         if (idempotencyKey is not null)
         {
-            await idempotency.SaveResponseAsync(idempotencyKey, StatusCodes.Status201Created, location, body, ct);
+            await idempotency.SaveResponseAsync(idempotencyKey, StatusCodes.Status201Created, location, body, CancellationToken.None);
         }
 
-        await transaction.CommitAsync(ct);
+        await transaction.CommitAsync(CancellationToken.None); // once the work is done, a client hanging up must not abort the commit
         return new JsonTextResult(StatusCodes.Status201Created, body, location);
     }
 
     /// <summary>Locks the student's row until the transaction ends. Must run inside a transaction.</summary>
     private static async Task<Student?> LockStudentAsync(LedgerDbContext db, int studentId, CancellationToken ct) =>
-        (await db.Students.FromSql($"SELECT * FROM students WHERE id = {studentId} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
+        (await db.Students.FromSql($"SELECT * FROM students WHERE id = {studentId} FOR NO KEY UPDATE").ToListAsync(ct)).SingleOrDefault();
 
     /// <summary>
     /// The branch's next receipt sequence, or null when all are used. The counter row stays locked until
@@ -245,7 +245,16 @@ public static class PaymentEndpoints
             WHERE branch_id = {branchId} AND last_sequence < {ReceiptNumber.MaxSequence}
             RETURNING last_sequence AS "Value"
             """).ToListAsync(ct);
-        return next.Count == 1 ? next[0] : null;
+        if (next.Count == 1)
+        {
+            return next[0];
+        }
+
+        var exists = await db.Database.SqlQuery<int>(
+            $"SELECT 1 AS \"Value\" FROM branch_receipt_counters WHERE branch_id = {branchId}").AnyAsync(ct);
+        return exists
+            ? null
+            : throw new InvalidOperationException($"Branch {branchId} has no receipt counter row.");
     }
 
     private static async Task<Branch?> FindBranchAsync(LedgerDbContext db, int? branchId, bool required, ErrorBag errors, CancellationToken ct)

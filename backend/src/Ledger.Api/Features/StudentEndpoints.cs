@@ -1,3 +1,4 @@
+using System.Globalization;
 using Ledger.Api.Contracts;
 using Ledger.Api.Data;
 using Ledger.Api.Domain;
@@ -23,9 +24,10 @@ public static class StudentEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         students.MapGet("/", List)
-            .WithSummary("All students with their due, newest first")
-            .WithDescription("search matches part of the name (case ignored) or part of the mobile number.")
-            .Produces<List<StudentSummaryDto>>();
+            .WithSummary("Students with their due, newest first")
+            .WithDescription("search matches part of the name (case ignored) or part of the mobile number. limit is 1 to 500 (default 100).")
+            .Produces<List<StudentSummaryDto>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         students.MapGet("/{studentId:int}", Get)
             .WithSummary("A student's full account: courses, payments and reversals")
             .Produces<StudentDetailsDto>()
@@ -135,15 +137,26 @@ public static class StudentEndpoints
         var body = json.Serialize(StudentDetailsDto.From(student, branch, program));
         if (idempotencyKey is not null)
         {
-            await idempotency.SaveResponseAsync(idempotencyKey, StatusCodes.Status201Created, location, body, ct);
+            await idempotency.SaveResponseAsync(idempotencyKey, StatusCodes.Status201Created, location, body, CancellationToken.None);
         }
 
-        await transaction.CommitAsync(ct);
+        await transaction.CommitAsync(CancellationToken.None); // once the work is done, a client hanging up must not abort the commit
         return new JsonTextResult(StatusCodes.Status201Created, body, location);
     }
 
-    private static async Task<IResult> List(string? search, LedgerDbContext db, CancellationToken ct)
+    public const int DefaultListLimit = 100;
+    public const int MaxListLimit = 500;
+
+    private static async Task<IResult> List(string? search, string? limit, LedgerDbContext db, CancellationToken ct)
     {
+        var take = DefaultListLimit;
+        if (limit is not null && (!int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out take) || take is < 1 or > MaxListLimit))
+        {
+            var errors = new ErrorBag();
+            errors.Add("limit", $"limit must be a whole number from 1 to {MaxListLimit}.");
+            return ApiProblems.Validation(errors);
+        }
+
         IQueryable<Student> query = db.Students.AsNoTracking().Include(s => s.Branch).Include(s => s.Program);
         var term = search?.Trim();
         if (!string.IsNullOrEmpty(term))
@@ -153,10 +166,10 @@ public static class StudentEndpoints
             var mobilePart = MobilePart(term);
             query = mobilePart is null
                 ? query.Where(s => EF.Functions.ILike(s.Name, pattern, @"\"))
-                : query.Where(s => EF.Functions.ILike(s.Name, pattern, @"\") || s.Mobile.Contains(mobilePart));
+                : query.Where(s => EF.Functions.ILike(s.Name, pattern, @"\") || EF.Functions.Like(s.Mobile, $"%{mobilePart}%"));
         }
 
-        var students = await query.OrderByDescending(s => s.AdmittedAt).ThenByDescending(s => s.Id).ToListAsync(ct);
+        var students = await query.OrderByDescending(s => s.AdmittedAt).ThenByDescending(s => s.Id).Take(take).ToListAsync(ct);
         return TypedResults.Ok(students.Select(StudentSummaryDto.From).ToList());
     }
 

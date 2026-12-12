@@ -19,6 +19,7 @@ public sealed class LedgerApiFactory(
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Cors:AllowedOrigins", UiOrigin);
+        builder.UseSetting("Idempotency:PurgeIntervalMinutes", "0"); // tests with a fake clock keep their records
         builder.UseSetting("ConnectionStrings:Postgres", infrastructure.PostgresConnectionString);
         builder.UseSetting("ConnectionStrings:Redis", redisConnectionString ?? infrastructure.RedisConnectionString);
 

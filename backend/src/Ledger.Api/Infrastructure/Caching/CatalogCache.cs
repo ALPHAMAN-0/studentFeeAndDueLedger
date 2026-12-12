@@ -9,7 +9,10 @@ namespace Ledger.Api.Infrastructure.Caching;
 /// </summary>
 public sealed class RedisConnection(string? configuration, ILogger<RedisConnection> logger) : IAsyncDisposable
 {
-    private readonly Lazy<Task<ConnectionMultiplexer?>> _connection = new(() => ConnectAsync(configuration, logger));
+    private static readonly TimeSpan RetrySetupAfter = TimeSpan.FromSeconds(30);
+    private readonly SemaphoreSlim _setup = new(1, 1);
+    private volatile ConnectionMultiplexer? _multiplexer;
+    private DateTimeOffset _nextSetupAttempt = DateTimeOffset.MinValue;
 
     /// <summary>The Redis database while connected, otherwise null.</summary>
     public async Task<IDatabase?> GetDatabaseAsync()
@@ -19,8 +22,36 @@ public sealed class RedisConnection(string? configuration, ILogger<RedisConnecti
             return null;
         }
 
-        var multiplexer = await _connection.Value;
+        var multiplexer = _multiplexer ?? await SetUpAsync();
         return multiplexer is { IsConnected: true } ? multiplexer.GetDatabase() : null;
+    }
+
+    /// <summary>
+    /// Creates the multiplexer once. If that fails (a bad URL, DNS not ready yet), it tries again after
+    /// <see cref="RetrySetupAfter"/> instead of giving up until the process restarts.
+    /// </summary>
+    private async Task<ConnectionMultiplexer?> SetUpAsync()
+    {
+        if (DateTimeOffset.UtcNow < _nextSetupAttempt)
+        {
+            return null;
+        }
+
+        await _setup.WaitAsync();
+        try
+        {
+            if (_multiplexer is null && DateTimeOffset.UtcNow >= _nextSetupAttempt)
+            {
+                _multiplexer = await ConnectAsync(configuration, logger);
+                _nextSetupAttempt = _multiplexer is null ? DateTimeOffset.UtcNow + RetrySetupAfter : DateTimeOffset.MinValue;
+            }
+
+            return _multiplexer;
+        }
+        finally
+        {
+            _setup.Release();
+        }
     }
 
     public async Task<bool> PingAsync()
@@ -44,10 +75,12 @@ public sealed class RedisConnection(string? configuration, ILogger<RedisConnecti
 
     public async ValueTask DisposeAsync()
     {
-        if (_connection.IsValueCreated && await _connection.Value is { } multiplexer)
+        if (_multiplexer is { } multiplexer)
         {
             await multiplexer.DisposeAsync();
         }
+
+        _setup.Dispose();
     }
 
     private static async Task<ConnectionMultiplexer?> ConnectAsync(string? configuration, ILogger logger)

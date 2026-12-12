@@ -33,6 +33,10 @@ public static class ReportEndpoints
             .Produces<HealthDto>(StatusCodes.Status503ServiceUnavailable);
     }
 
+    // The ledger's sane lifetime; outside it a date is a typo (and DateOnly.MaxValue has no next day).
+    private static readonly DateOnly FirstReportDay = new(2000, 1, 1);
+    private static readonly DateOnly LastReportDay = new(2100, 12, 31);
+
     private static async Task<IResult> Collections(int branchId, string? date, LedgerDbContext db, TimeProvider clock, CancellationToken ct)
     {
         DateOnly day;
@@ -46,6 +50,12 @@ public static class ReportEndpoints
             errors.Add("date", "Enter the date like 2026-12-12.");
             return ApiProblems.Validation(errors);
         }
+        else if (day < FirstReportDay || day > LastReportDay)
+        {
+            var errors = new ErrorBag();
+            errors.Add("date", $"Pick a date from {FirstReportDay:yyyy-MM-dd} to {LastReportDay:yyyy-MM-dd}.");
+            return ApiProblems.Validation(errors);
+        }
 
         var branch = await db.Branches.AsNoTracking().SingleOrDefaultAsync(b => b.Id == branchId, ct);
         if (branch is null)
@@ -54,6 +64,9 @@ public static class ReportEndpoints
         }
 
         var (start, end) = BangladeshTime.DayBounds(day);
+
+        // Both lists are read from one snapshot, so a reversal committed in between cannot make them disagree.
+        await using var snapshot = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
         var payments = await db.Payments.AsNoTracking()
             .Where(p => p.BranchId == branchId && p.ReceivedAt >= start && p.ReceivedAt < end)
             .OrderBy(p => p.ReceivedAt).ThenBy(p => p.Id)

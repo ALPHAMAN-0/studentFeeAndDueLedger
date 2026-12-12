@@ -32,9 +32,21 @@ public static class ConnectionUrls
         {
             builder.SslMode = mode;
         }
+        else if (!IsLocalHost(uri.Host))
+        {
+            builder.SslMode = SslMode.Require; // a hosted database is reached over the internet: never in plain text
+        }
 
+        // Serverless PostgreSQL (Neon) sleeps after about 5 idle minutes and drops open connections. Closing idle
+        // pooled connections after a minute means no dead connection is waiting in the pool when it wakes up.
+        builder.ConnectionIdleLifetime = 60;
+        builder.MaxPoolSize = 20; // free database plans allow few connections
         return builder.ConnectionString;
     }
+
+    /// <summary>localhost, a loopback address, or a one-word name such as a docker compose service.</summary>
+    private static bool IsLocalHost(string host) =>
+        host is "localhost" || !host.Contains('.', StringComparison.Ordinal) || (System.Net.IPAddress.TryParse(host, out var ip) && System.Net.IPAddress.IsLoopback(ip));
 
     public static string ToRedis(string redisUrl)
     {
