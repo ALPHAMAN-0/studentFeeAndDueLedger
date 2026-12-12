@@ -95,7 +95,7 @@ dotnet test --solution Ledger.slnx
 Coverage: run `dotnet test --solution Ledger.slnx -- --coverage --coverage-output-format cobertura`.
 The last run covered 87.9% of the hand-written backend lines (82.7% of all lines, generated code included).
 
-### Frontend: 93 tests
+### Frontend: 95 tests
 
 ```bash
 cd frontend

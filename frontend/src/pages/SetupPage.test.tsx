@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SetupPage } from './SetupPage';
-import { renderApp, mockApi, ok, problem, DHAKA } from '../test/utils';
+import { renderApp, mockApi, ok, problem, deferred, DHAKA } from '../test/utils';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -44,6 +44,17 @@ describe('SetupPage branches', () => {
     await userEvent.click(screen.getByRole('button', { name: /create branch/i }));
     expect(await screen.findByText('A branch with this name already exists.')).toBeInTheDocument();
     expect(screen.getByLabelText(/branch name/i)).toHaveValue('Dhaka Main');
+  });
+
+  it('double click creates the branch once (no confusing "already exists" error)', async () => {
+    const d = deferred<{ status: number; body: unknown }>();
+    const api = mockApi({ 'GET /branches': ok([DHAKA]), 'GET /programs': ok([]), 'POST /branches': () => d.promise });
+    renderApp(<SetupPage />);
+    await screen.findByText('Dhaka Main');
+    await userEvent.type(screen.getByLabelText(/branch name/i), 'Chattogram');
+    await userEvent.dblClick(screen.getByRole('button', { name: /create branch/i }));
+    expect(api.callsTo('POST /branches')).toHaveLength(1);
+    d.resolve({ status: 201, body: { id: 2, name: 'Chattogram', code: '102' } });
   });
 
   it('shows an empty state with no branches', async () => {
@@ -96,6 +107,19 @@ describe('SetupPage programs', () => {
       name: 'Web Development - Spring 2027 Batch',
       courses: [{ name: 'Frontend', fee: 15000 }, { name: 'Backend', fee: 12500 }],
     });
+  });
+
+  it('double click creates the program once', async () => {
+    const d = deferred<{ status: number; body: unknown }>();
+    const api = mockApi({ 'GET /branches': ok([]), 'GET /programs': ok([]), 'POST /programs': () => d.promise });
+    renderApp(<SetupPage />);
+    await screen.findByText(/no programs yet/i);
+    await userEvent.type(screen.getByLabelText(/program name/i), 'Web Development - Spring 2027 Batch');
+    await userEvent.type(screen.getByLabelText('Course 1 name'), 'Frontend');
+    await userEvent.type(screen.getByLabelText('Course 1 fee'), '15000');
+    await userEvent.dblClick(screen.getByRole('button', { name: /create program/i }));
+    expect(api.callsTo('POST /programs')).toHaveLength(1);
+    d.resolve({ status: 201, body: PROGRAM });
   });
 
   it('keeps at least one course row', async () => {
