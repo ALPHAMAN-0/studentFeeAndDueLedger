@@ -109,6 +109,22 @@ while a request runs, one Idempotency-Key per submission, and friendly messages 
 for the server being down. They run under a non-Dhaka time zone to prove the UI does not depend on the
 browser's zone.
 
+### End-to-end tests: 2 tests in a real browser
+
+They drive the real UI against the real API, PostgreSQL and Redis, so start the app first:
+
+```bash
+docker compose up --build -d                     # from the repository root
+cd frontend && npm ci
+npx playwright install chromium                  # once, downloads the browser
+npm run e2e
+```
+
+The first test sets up a branch and a program, admits a student at 15%, double-clicks a payment (one is
+saved, receipt `…0000001`), tries to pay more than the due, reverses the payment, and checks the day's
+collection report. The second blocks the API and checks that the page shows a plain message, not a blank
+screen. The browser runs in New York time, to prove the UI shows Bangladesh time regardless.
+
 ### Load test (bonus)
 
 A Node script with no dependencies. It runs concurrent payments, double clicks (the same Idempotency-Key
