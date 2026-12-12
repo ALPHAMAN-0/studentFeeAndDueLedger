@@ -55,6 +55,34 @@ public sealed class ConnectionUrlTests
         options.AbortOnConnectFail.Should().BeFalse();
     }
 
+    [Fact]
+    public void HostedPostgres_WithoutSslmode_RequiresTls()
+    {
+        var parsed = new NpgsqlConnectionStringBuilder(ConnectionUrls.ToNpgsql("postgres://u:pw@db.example.com/db"));
+
+        parsed.SslMode.Should().Be(SslMode.Require);
+    }
+
+    [Theory]
+    [InlineData("localhost")]
+    [InlineData("127.0.0.1")]
+    [InlineData("postgres")]
+    public void LocalPostgres_WithoutSslmode_KeepsTheDriverDefault(string host)
+    {
+        var parsed = new NpgsqlConnectionStringBuilder(ConnectionUrls.ToNpgsql($"postgres://u:pw@{host}:5432/db"));
+
+        parsed.SslMode.Should().Be(new NpgsqlConnectionStringBuilder().SslMode);
+    }
+
+    [Fact]
+    public void PostgresUrl_ClosesIdleConnectionsBeforeAServerlessDatabaseSleeps_AndCapsThePool()
+    {
+        var parsed = new NpgsqlConnectionStringBuilder(ConnectionUrls.ToNpgsql("postgres://u:pw@db.example.com/db?sslmode=require"));
+
+        parsed.ConnectionIdleLifetime.Should().BeLessThanOrEqualTo(60);
+        parsed.MaxPoolSize.Should().Be(20);
+    }
+
     [Theory]
     [InlineData("mysql://u:p@h/db")]
     [InlineData("not a url")]

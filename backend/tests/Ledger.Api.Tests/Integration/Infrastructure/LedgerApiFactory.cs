@@ -12,9 +12,13 @@ public sealed class LedgerApiFactory(
     TimeProvider? clock = null,
     string? redisConnectionString = null) : WebApplicationFactory<Program>
 {
+    /// <summary>The origin the tests send as the UI's, allowed by CORS.</summary>
+    public const string UiOrigin = "http://ui.test";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("Cors:AllowedOrigins", UiOrigin);
         builder.UseSetting("ConnectionStrings:Postgres", infrastructure.PostgresConnectionString);
         builder.UseSetting("ConnectionStrings:Redis", redisConnectionString ?? infrastructure.RedisConnectionString);
 
