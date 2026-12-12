@@ -3,16 +3,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/api';
 import type { Course, Program } from '../api/types';
 import { formatTaka } from '../lib/format';
-import { Empty, ErrorMessage, FieldError, QueryState } from '../components/ui';
+import { Empty, ErrorMessage, FieldError, PageHeader, QueryState } from '../components/ui';
+import { IconPlus } from '../components/icons';
 
 const WHOLE = /^\d+$/;
 
 export function SetupPage() {
   return (
     <div>
-      <h1>Setup</h1>
-      <BranchSection />
-      <ProgramSection />
+      <PageHeader title="Setup" />
+      <div className="setup-grid">
+        <BranchSection />
+        <ProgramSection />
+      </div>
     </div>
   );
 }
@@ -42,34 +45,38 @@ function BranchSection() {
   }
 
   return (
-    <section>
+    <section className="section">
       <h2>Branches</h2>
-      <form onSubmit={submit} noValidate>
-        <label>
-          Branch name{' '}
-          <input value={name} maxLength={100} onChange={(e) => { setName(e.target.value); setLocalError(''); create.reset(); }} />
-        </label>{' '}
-        <button type="submit" disabled={create.isPending}>
-          {create.isPending ? 'Creating...' : 'Create branch'}
-        </button>
+      <form onSubmit={submit} className="panel" noValidate>
+        <div className="form-inline">
+          <label>
+            <span>Branch name</span>
+            <input value={name} maxLength={100} onChange={(e) => { setName(e.target.value); setLocalError(''); create.reset(); }} />
+          </label>
+          <button type="submit" className="btn-primary" disabled={create.isPending}>
+            {create.isPending ? 'Creating...' : 'Create branch'}
+          </button>
+        </div>
+        <FieldError error={create.error} field="name" />
         {localError && <p role="alert" className="error-text">{localError}</p>}
         <ErrorMessage error={create.error} />
-        <FieldError error={create.error} field="name" />
       </form>
       <QueryState query={branches} what="branches">
         {branches.data && branches.data.length === 0 ? (
           <Empty>No branches yet. Create the first one above.</Empty>
         ) : (
-          <table>
-            <thead>
-              <tr><th>Name</th><th>Code</th></tr>
-            </thead>
-            <tbody>
-              {branches.data?.map((b) => (
-                <tr key={b.id}><td>{b.name}</td><td>{b.code}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Code</th></tr>
+              </thead>
+              <tbody>
+                {branches.data?.map((b) => (
+                  <tr key={b.id}><td>{b.name}</td><td><span className="code">{b.code}</span></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </QueryState>
     </section>
@@ -114,14 +121,16 @@ function ProgramSection() {
   }
 
   return (
-    <section>
+    <section className="section">
       <h2>Programs</h2>
-      <form onSubmit={submit} noValidate>
-        <label>
-          Program name{' '}
-          <input value={name} maxLength={200} onChange={(e) => { setName(e.target.value); edit(); }} />
-        </label>
-        <FieldError error={create.error} field="name" />
+      <form onSubmit={submit} className="panel" noValidate>
+        <div className="field">
+          <label>
+            <span>Program name</span>
+            <input value={name} maxLength={200} onChange={(e) => { setName(e.target.value); edit(); }} />
+          </label>
+          <FieldError error={create.error} field="name" />
+        </div>
         <fieldset>
           <legend>Courses</legend>
           {rows.map((r, i) => (
@@ -132,7 +141,7 @@ function ProgramSection() {
                 value={r.name}
                 maxLength={100}
                 onChange={(e) => updateRow(r.key, { name: e.target.value })}
-              />{' '}
+              />
               <input
                 aria-label={`Course ${i + 1} fee`}
                 placeholder="Fee (taka)"
@@ -140,9 +149,10 @@ function ProgramSection() {
                 min={0}
                 value={r.fee}
                 onChange={(e) => updateRow(r.key, { fee: e.target.value })}
-              />{' '}
+              />
               <button
                 type="button"
+                className="btn-ghost"
                 aria-label={`Remove course ${i + 1}`}
                 disabled={rows.length === 1}
                 onClick={() => { setRows(rows.filter((x) => x.key !== r.key)); edit(); }}
@@ -155,22 +165,28 @@ function ProgramSection() {
           ))}
           <button
             type="button"
+            className="btn-sm"
             onClick={() => { setRows([...rows, { key: nextKey, name: '', fee: '' }]); setNextKey(nextKey + 1); }}
           >
+            <IconPlus />
             Add course
           </button>
         </fieldset>
         {localError && <p role="alert" className="error-text">{localError}</p>}
         <ErrorMessage error={create.error} />
-        <button type="submit" disabled={create.isPending}>
-          {create.isPending ? 'Creating...' : 'Create program'}
-        </button>
+        <div className="form-actions">
+          <button type="submit" className="btn-primary" disabled={create.isPending}>
+            {create.isPending ? 'Creating...' : 'Create program'}
+          </button>
+        </div>
       </form>
       <QueryState query={programs} what="programs">
         {programs.data && programs.data.length === 0 ? (
           <Empty>No programs yet. Create the first one above.</Empty>
         ) : (
-          programs.data?.map((p) => <ProgramCard key={p.id} program={p} />)
+          <div className="program-list">
+            {programs.data?.map((p) => <ProgramCard key={p.id} program={p} />)}
+          </div>
         )}
       </QueryState>
     </section>
@@ -179,11 +195,14 @@ function ProgramSection() {
 
 function ProgramCard({ program }: { program: Program }) {
   return (
-    <div className="card">
-      <h3>{program.name}</h3>
+    <div className="card card-flush">
+      <div className="card-head">
+        <h3>{program.name}</h3>
+        <span className="pill">{program.courses.length} {program.courses.length === 1 ? 'course' : 'courses'}</span>
+      </div>
       <table>
         <thead>
-          <tr><th>Course</th><th>Current fee</th><th></th></tr>
+          <tr><th>Course</th><th className="num">Current fee</th><th><span className="sr-only">Actions</span></th></tr>
         </thead>
         <tbody>
           {program.courses.map((c) => <CourseRowView key={c.id} course={c} />)}
@@ -216,29 +235,29 @@ function CourseRowView({ course }: { course: Course }) {
   return (
     <tr>
       <td>{course.name}</td>
-      <td>{formatTaka(course.fee)}</td>
-      <td>
+      <td className="num">{formatTaka(course.fee)}</td>
+      <td className="actions-cell">
         {editing ? (
-          <>
+          <div className="inline-edit">
             <input
               type="number"
               min={0}
               aria-label={`New fee for ${course.name}`}
               value={fee}
               onChange={(e) => { setFee(e.target.value); setLocalError(''); change.reset(); }}
-            />{' '}
-            <button type="button" aria-label={`Save fee for ${course.name}`} disabled={change.isPending} onClick={save}>
+            />
+            <button type="button" className="btn-sm btn-primary" aria-label={`Save fee for ${course.name}`} disabled={change.isPending} onClick={save}>
               Save
-            </button>{' '}
-            <button type="button" onClick={() => { setEditing(false); change.reset(); setLocalError(''); setFee(String(course.fee)); }}>
+            </button>
+            <button type="button" className="btn-sm btn-ghost" onClick={() => { setEditing(false); change.reset(); setLocalError(''); setFee(String(course.fee)); }}>
               Cancel
             </button>
-            {localError && <span className="error-text"> {localError}</span>}
+            {localError && <span className="field-error">{localError}</span>}
             <ErrorMessage error={change.error} />
             <FieldError error={change.error} field="fee" />
-          </>
+          </div>
         ) : (
-          <button type="button" aria-label={`Change fee for ${course.name}`} onClick={() => { setFee(String(course.fee)); setEditing(true); }}>
+          <button type="button" className="btn-sm" aria-label={`Change fee for ${course.name}`} onClick={() => { setFee(String(course.fee)); setEditing(true); }}>
             Change fee
           </button>
         )}

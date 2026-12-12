@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useBranch } from '../branch/BranchContext';
 
-/** A page-level branch select that starts at the top-bar branch. */
+/** A page-level branch select that starts at the sidebar branch. */
 export function useBranchPick() {
   const { branches, selectedBranch } = useBranch();
   const [picked, setPicked] = useState<number | null>(null);
@@ -14,7 +14,7 @@ export function BranchPicker({
 }: { branches: { id: number; name: string; code: string }[]; value: number | null; onChange: (id: number | null) => void }) {
   return (
     <label>
-      Branch{' '}
+      <span>Branch</span>
       <select value={value === null ? '' : String(value)} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
         <option value="">Select a branch</option>
         {branches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}

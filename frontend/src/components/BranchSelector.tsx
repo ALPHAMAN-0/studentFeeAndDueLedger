@@ -4,19 +4,19 @@ import { useBranch } from '../branch/BranchContext';
 export function BranchSelector() {
   const { branches, isLoading, error, selectedBranch, selectBranch } = useBranch();
 
-  if (isLoading) return <span className="branch-selector">Loading branches...</span>;
-  if (error) return <span className="branch-selector error-text">{error.message}</span>;
+  if (isLoading) return <p className="branch-selector branch-note">Loading branches...</p>;
+  if (error) return <p className="branch-selector branch-note branch-error">{error.message}</p>;
   if (branches.length === 0) {
     return (
-      <span className="branch-selector">
+      <p className="branch-selector branch-note">
         No branch yet. Go to <Link to="/setup">Setup</Link> to create one.
-      </span>
+      </p>
     );
   }
   return (
-    <span className="branch-selector">
+    <div className="branch-selector">
       <label>
-        Branch:{' '}
+        <span className="branch-label">Your branch</span>
         <select
           value={selectedBranch ? String(selectedBranch.id) : ''}
           onChange={(e) => selectBranch(e.target.value ? Number(e.target.value) : null)}
@@ -29,6 +29,6 @@ export function BranchSelector() {
           ))}
         </select>
       </label>
-    </span>
+    </div>
   );
 }

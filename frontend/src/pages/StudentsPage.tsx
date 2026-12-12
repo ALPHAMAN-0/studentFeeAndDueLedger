@@ -4,7 +4,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../api/api';
 import { formatTaka } from '../lib/format';
 import { useDebounced } from '../lib/useDebounced';
-import { Empty, QueryState } from '../components/ui';
+import { IconSearch } from '../components/icons';
+import { Empty, PageHeader, QueryState } from '../components/ui';
 
 export function StudentsPage() {
   const [text, setText] = useState('');
@@ -18,35 +19,39 @@ export function StudentsPage() {
 
   return (
     <div>
-      <h1>Student তালিকা (Students)</h1>
-      <label>
-        Search by name or mobile{' '}
-        <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Name or mobile" />
-      </label>
+      <PageHeader title="Students">
+        <label className="search">
+          <span className="sr-only">Search by name or mobile</span>
+          <IconSearch />
+          <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search by name or mobile" />
+        </label>
+      </PageHeader>
       <QueryState query={students} what="students">
         {students.data && students.data.length === 0 ? (
           <Empty>No students found.</Empty>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th><th>Mobile</th><th>Program</th>
-                <th className="num">Total payable</th><th className="num">Total paid</th><th className="num">Due</th>
-              </tr>
-            </thead>
-            <tbody>
-              {students.data?.map((s) => (
-                <tr key={s.id} className="clickable" onClick={() => navigate(`/students/${s.id}`)}>
-                  <td><Link to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()}>{s.name}</Link></td>
-                  <td>{s.mobile}</td>
-                  <td>{s.program.name}</td>
-                  <td className="num">{formatTaka(s.totalPayable)}</td>
-                  <td className="num">{formatTaka(s.totalPaid)}</td>
-                  <td className="num"><strong>{formatTaka(s.due)}</strong></td>
+          <div className="table-wrap">
+            <table className="stack-table" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader">Name</th><th role="columnheader">Mobile</th><th role="columnheader">Program</th>
+                  <th role="columnheader" className="num">Total payable</th><th role="columnheader" className="num">Total paid</th><th role="columnheader" className="num">Due</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody role="rowgroup">
+                {students.data?.map((s) => (
+                  <tr role="row" key={s.id} className="clickable" onClick={() => navigate(`/students/${s.id}`)}>
+                    <td role="cell" className="cell-title"><Link className="row-link" to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()}>{s.name}</Link></td>
+                    <td role="cell" data-label="Mobile" className="nowrap">{s.mobile}</td>
+                    <td role="cell" data-label="Program">{s.program.name}</td>
+                    <td role="cell" data-label="Total payable" className="num">{formatTaka(s.totalPayable)}</td>
+                    <td role="cell" data-label="Total paid" className="num">{formatTaka(s.totalPaid)}</td>
+                    <td role="cell" data-label="Due" className={`num ${s.due > 0 ? 'amount-due' : 'amount-clear'}`}><strong>{formatTaka(s.due)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </QueryState>
     </div>

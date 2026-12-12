@@ -8,7 +8,7 @@ import { formatTaka } from '../lib/format';
 import { useLock } from '../lib/useLock';
 import { useSubmissionKey } from '../lib/useSubmissionKey';
 import { CourseTable } from '../components/StudentBreakdown';
-import { ErrorMessage, FieldError, Loading, QueryState } from '../components/ui';
+import { ErrorMessage, FieldError, Loading, PageHeader, QueryState } from '../components/ui';
 
 export function AdmissionPage() {
   const programs = useQuery({ queryKey: ['programs'], queryFn: api.listPrograms });
@@ -62,33 +62,35 @@ export function AdmissionPage() {
   }
 
   return (
-    <div>
-      <h1>ভর্তি (Admission)</h1>
+    <div className="narrow">
+      <PageHeader title="Admission" />
       {result && <AdmissionResult student={result} />}
       <QueryState query={programs} what="programs">
         {branchLoading ? (
           <Loading what="branches" />
         ) : (
-          <form onSubmit={submit} noValidate>
+          <form onSubmit={submit} className="panel" noValidate>
             {/* Locked while saving: an edit mid-request would swap the Idempotency-Key before the outcome is known. */}
             <fieldset className="bare" disabled={admit.isPending}>
             {!selectedBranch && (
-              <p className="warning">Select your branch at the top of the page before admitting a student.</p>
+              <p className="warning">Select your branch in the menu before admitting a student.</p>
             )}
-            {selectedBranch && <p>Admitting at: <strong>{selectedBranch.name} ({selectedBranch.code})</strong></p>}
-            <div className="field">
-              <label>Student name <input value={name} maxLength={100} onChange={(e) => { setName(e.target.value); edited(); }} /></label>
-              {problems.name && <span className="field-error">{problems.name}</span>}
-              <FieldError error={admit.error} field="name" />
-            </div>
-            <div className="field">
-              <label>Mobile <input value={mobile} inputMode="tel" onChange={(e) => { setMobile(e.target.value); edited(); }} /></label>
-              {problems.mobile && <span className="field-error">{problems.mobile}</span>}
-              <FieldError error={admit.error} field="mobile" />
+            {selectedBranch && <p className="context-line">Admitting at: <strong>{selectedBranch.name} ({selectedBranch.code})</strong></p>}
+            <div className="form-grid">
+              <div className="field">
+                <label><span>Student name</span><input value={name} maxLength={100} autoComplete="off" onChange={(e) => { setName(e.target.value); edited(); }} /></label>
+                {problems.name && <span className="field-error">{problems.name}</span>}
+                <FieldError error={admit.error} field="name" />
+              </div>
+              <div className="field">
+                <label><span>Mobile</span><input value={mobile} inputMode="tel" autoComplete="off" placeholder="01XXXXXXXXX" onChange={(e) => { setMobile(e.target.value); edited(); }} /></label>
+                {problems.mobile && <span className="field-error">{problems.mobile}</span>}
+                <FieldError error={admit.error} field="mobile" />
+              </div>
             </div>
             <div className="field">
               <label>
-                Program{' '}
+                <span>Program</span>
                 <select value={programId} onChange={(e) => { setProgramId(e.target.value); setCourseIds([]); edited(); }}>
                   <option value="">Select a program</option>
                   {programs.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -100,9 +102,9 @@ export function AdmissionPage() {
             {programId && (
               <fieldset>
                 <legend>Courses</legend>
-                {programs.data?.find((p) => String(p.id) === programId)?.courses.map((c) => (
-                  <div key={c.id}>
-                    <label>
+                <div className="course-tiles">
+                  {programs.data?.find((p) => String(p.id) === programId)?.courses.map((c) => (
+                    <label key={c.id} className="check-tile">
                       <input
                         type="checkbox"
                         checked={courseIds.includes(c.id)}
@@ -110,18 +112,20 @@ export function AdmissionPage() {
                           setCourseIds(e.target.checked ? [...courseIds, c.id] : courseIds.filter((x) => x !== c.id));
                           edited();
                         }}
-                      />{' '}
-                      {c.name} - {formatTaka(c.fee)}
+                      />
+                      <span className="tile-name">{c.name}</span>
+                      <span className="sr-only"> - </span>
+                      <span className="tile-fee">{formatTaka(c.fee)}</span>
                     </label>
-                  </div>
-                ))}
+                  ))}
+                </div>
                 {problems.courses && <span className="field-error">{problems.courses}</span>}
                 <FieldError error={admit.error} field="courseIds" />
               </fieldset>
             )}
-            <div className="field">
+            <div className="field field-short">
               <label>
-                Discount %{' '}
+                <span>Discount %</span>
                 <input type="number" min={0} max={100} step={0.01} value={discount}
                   onChange={(e) => { setDiscount(e.target.value); edited(); }} />
               </label>
@@ -131,9 +135,11 @@ export function AdmissionPage() {
             </fieldset>
             <ErrorMessage error={admit.error} />
             <FieldError error={admit.error} field="branchId" />
-            <button type="submit" disabled={admit.isPending || !selectedBranch}>
-              {admit.isPending ? 'Saving...' : 'Save'}
-            </button>
+            <div className="form-actions">
+              <button type="submit" className="btn-primary" disabled={admit.isPending || !selectedBranch}>
+                {admit.isPending ? 'Saving...' : 'Save'}
+              </button>
+            </div>
           </form>
         )}
       </QueryState>
@@ -143,16 +149,18 @@ export function AdmissionPage() {
 
 function AdmissionResult({ student }: { student: StudentDetails }) {
   return (
-    <section aria-label="Admission result" className="card success">
+    <section aria-label="Admission result" className="card card-success">
       <h2>Admission saved</h2>
-      <p>
+      <p className="result-line">
         <Link to={`/students/${student.id}`}>{student.name} (open student page)</Link>
         {' '}- {student.program.name}, discount {student.discountPercent}%
       </p>
       <CourseTable student={student} />
-      <p>Total fee: {formatTaka(student.totalFee)}</p>
-      <p>Total discount: {formatTaka(student.totalDiscount)}</p>
-      <p><strong>Total payable: {formatTaka(student.totalPayable)}</strong></p>
+      <div className="summary">
+        <p>Total fee: {formatTaka(student.totalFee)}</p>
+        <p>Total discount: {formatTaka(student.totalDiscount)}</p>
+        <p className="summary-total"><strong>Total payable: {formatTaka(student.totalPayable)}</strong></p>
+      </div>
     </section>
   );
 }

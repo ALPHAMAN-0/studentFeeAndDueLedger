@@ -69,3 +69,8 @@ export function localInputToDhakaOffset(value: string): string | undefined {
 export function formatTaka(amount: number): string {
   return `৳${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(amount)}`;
 }
+
+/** A plain count with thousands grouping, e.g. 16,833. */
+export function formatCount(n: number): string {
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
+}

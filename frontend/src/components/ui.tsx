@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ApiError } from '../api/client';
 
 export function ErrorMessage({ error }: { error: unknown }) {
@@ -18,11 +18,27 @@ export function FieldError({ error, field }: { error: unknown; field: string }) 
 }
 
 export function Loading({ what = 'data' }: { what?: string }) {
-  return <p className="muted">Loading {what}...</p>;
+  return <p className="loading" role="status">Loading {what}...</p>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="muted">{children}</p>;
+  return <p className="empty">{children}</p>;
+}
+
+/** The page title row: the h1, an optional line above it, and optional controls on the right. */
+export function PageHeader({ title, above, children }: { title: string; above?: ReactNode; children?: ReactNode }) {
+  useEffect(() => {
+    document.title = `${title} - Student Fee & Due Ledger`;
+  }, [title]);
+  return (
+    <header className="page-header">
+      <div className="page-title">
+        {above}
+        <h1>{title}</h1>
+      </div>
+      {children && <div className="page-actions">{children}</div>}
+    </header>
+  );
 }
 
 export function QueryState({
@@ -36,13 +52,13 @@ export function QueryState({
 }) {
   if (query.isLoading) return <Loading what={what} />;
   const retry = (
-    <button type="button" onClick={() => query.refetch()}>
+    <button type="button" className="btn-sm" onClick={() => query.refetch()}>
       Try again
     </button>
   );
   if (query.error && query.data === undefined)
     return (
-      <div>
+      <div className="load-error">
         <ErrorMessage error={query.error} />
         {retry}
       </div>

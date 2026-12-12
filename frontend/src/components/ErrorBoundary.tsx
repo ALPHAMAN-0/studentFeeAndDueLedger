@@ -17,9 +17,9 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
     if (!this.state.failed) return this.props.children;
     return (
       <div role="alert" className="error-box">
-        <h2>Something went wrong</h2>
+        <h1>Something went wrong</h1>
         <p>The page hit an unexpected problem. Your saved data is safe. Please reload the page and try again.</p>
-        <button type="button" onClick={this.props.onReload ?? (() => window.location.reload())}>
+        <button type="button" className="btn-primary" onClick={this.props.onReload ?? (() => window.location.reload())}>
           Reload page
         </button>
       </div>
