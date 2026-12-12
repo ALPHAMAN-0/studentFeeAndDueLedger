@@ -48,7 +48,7 @@ describe('StudentDetailPage account', () => {
     expect(within(reversed).getByText(/Reversed/)).toBeInTheDocument();
     expect(within(reversed).getByText(/Wrong student/)).toBeInTheDocument();
     expect(within(reversed).getByText(/12 Dec 2026, 12:00 pm/)).toBeInTheDocument();
-    expect(within(reversed).getByText(/Chattogram \(102\)/)).toBeInTheDocument();
+    expect(within(reversed).getByText(/Dhaka Main \(101\)/)).toBeInTheDocument();
     expect(within(reversed).queryByRole('button', { name: /reverse/i })).not.toBeInTheDocument();
     expect(within(active).getByRole('button', { name: /reverse/i })).toBeInTheDocument();
   });

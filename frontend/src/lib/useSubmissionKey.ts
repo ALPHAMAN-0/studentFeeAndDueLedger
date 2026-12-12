@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
 /**
  * One Idempotency-Key per form submission. getKey() keeps returning the same key
@@ -14,5 +14,5 @@ export function useSubmissionKey() {
   const reset = useCallback(() => {
     ref.current = null;
   }, []);
-  return { getKey, reset };
+  return useMemo(() => ({ getKey, reset }), [getKey, reset]);
 }
