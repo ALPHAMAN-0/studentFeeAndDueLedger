@@ -1,0 +1,51 @@
+# --- Secrets and local environment (never commit) ---
+.env
+.env.*
+*.env
+!.env.example
+!*.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials.json
+service-account*.json
+client_secret*.json
+token.json
+.npmrc
+.pypirc
+
+# --- .NET ---
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+coverage/
+coverage-report/
+*.coverage
+*.coveragexml
+
+# --- Node / frontend ---
+node_modules/
+dist/
+.vite/
+playwright-report/
+test-results/
+blob-report/
+.vercel/
+
+# --- Tooling and OS ---
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.claude/
+
+# --- Local documents ---
+*.pdf
