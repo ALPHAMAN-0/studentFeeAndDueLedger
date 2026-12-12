@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; color: #1c2430; background: #f5f6f8; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem 1rem; background: #1f3a5f; color: #fff; }
+.topbar select { padding: .25rem; }
+.topbar a { color: #ffe08a; }
+.nav { display: flex; flex-wrap: wrap; gap: .25rem; padding: .4rem 1rem; background: #e3e8ef; }
+.nav a { padding: .35rem .7rem; border-radius: 4px; color: #1f3a5f; text-decoration: none; }
+.nav a.active { background: #1f3a5f; color: #fff; }
+main { max-width: 1100px; margin: 1rem auto; padding: 0 1rem; }
+h1 { font-size: 1.4rem; }
+table { border-collapse: collapse; width: 100%; background: #fff; margin: .75rem 0; }
+th, td { border: 1px solid #d5dae1; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+.num { text-align: right; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover { background: #eef3fa; }
+tr.reversed td { color: #8a4b00; background: #fff6e8; }
+.card { background: #fff; border: 1px solid #d5dae1; border-radius: 6px; padding: .75rem 1rem; margin: 1rem 0; }
+.card.success { border-color: #2e8540; }
+.field { margin: .5rem 0; }
+.field label { display: inline-block; }
+input, select, button { font: inherit; padding: .3rem .5rem; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.error-text, .field-error { color: #b00020; }
+.field-error { display: block; font-size: .9rem; }
+.error-box { border: 1px solid #b00020; background: #fdecee; padding: 1rem; border-radius: 6px; }
+.warning { background: #fff3cd; padding: .4rem .6rem; border-radius: 4px; }
+.success { color: #1d6b32; }
+.muted { color: #5b6573; }
+.totals { display: flex; flex-wrap: wrap; gap: 1.5rem; font-size: 1.1rem; margin: 1rem 0; }
+.totals strong { font-size: 1.3rem; }
+.totals .due strong { color: #b00020; }
+.info { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .5rem; }
+.info dt { font-size: .8rem; color: #5b6573; }
+.info dd { margin: 0; font-weight: 600; }
+.toolbar { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.course-row { margin: .3rem 0; }
