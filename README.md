@@ -85,6 +85,29 @@ cd frontend && npm ci && npm run dev                   # UI on http://localhost:
 The UI reads the API address from `VITE_API_BASE_URL` (see `frontend/.env.example`; the default is
 `http://localhost:8080`). The API's development settings already allow the UI's origin in CORS.
 
+### Settings (environment variables)
+
+Nothing has to be set for a local run: `docker-compose.yml` sets it all. To point the app at another
+database, Redis or API, set these environment variables:
+
+| Variable | Read by | What it is | Value in docker compose |
+| --- | --- | --- | --- |
+| `ConnectionStrings__Postgres` or `DATABASE_URL` | API | PostgreSQL: an Npgsql connection string, or a `postgres://user:password@host:5432/database` URL | `Host=postgres;Database=ledger;Username=ledger` |
+| `ConnectionStrings__Redis` or `REDIS_URL` | API | Redis: `host:6379`, or a `redis://` / `rediss://` URL | `redis:6379` |
+| `Cors__AllowedOrigins` | API | The UI's address or addresses, comma-separated | `http://localhost:3000,http://localhost:5173` |
+| `PORT` | API | The port to listen on; 8080 when not set | not set |
+| `VITE_API_BASE_URL` | UI (`npm run dev` and `npm run build`) | The API's address | `http://localhost:8080` |
+| `API_BASE_URL` | UI Docker image, when the container starts (no rebuild) | The API's address | `http://localhost:8080` |
+
+For example, the API against another database and Redis:
+
+```bash
+cd backend
+ConnectionStrings__Postgres="Host=<host>;Database=<database>;Username=<user>;Password=<password>" \
+ConnectionStrings__Redis="<host>:6379" \
+dotnet run --project src/Ledger.Api
+```
+
 ## Run the tests
 
 ### Backend: 208 tests
@@ -97,7 +120,7 @@ cd backend
 dotnet test --solution Ledger.slnx
 ```
 
-- **91 unit tests**: the discount split and half-up rounding (including 86.5 → 87, which banker's
+- **91 unit tests**: the discount split and half-up rounding (the brief's 87.5 → 88, and 86.5 → 87, which banker's
   rounding gets wrong), discount % validation, receipt number layout, mobile numbers, the Dhaka day
   boundary (18:00 UTC), and the conversion of hosting URLs to connection strings.
 - **117 integration tests** run the real API (two instances where it matters) against real PostgreSQL and

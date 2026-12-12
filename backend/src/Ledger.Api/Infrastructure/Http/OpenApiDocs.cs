@@ -38,7 +38,7 @@ public static class OpenApiDocs
 
         ## Rules worth knowing
         - **Money** is whole taka (integers). A discount is the total fee × percent ÷ 100, rounded half up
-          (86.5 → 87), and split across the courses so the parts add up exactly.
+          (87.5 → 88, 86.5 → 87), and split across the courses so the parts add up exactly.
         - **Time**: responses give instants in UTC (ending in `Z`). A `receivedAt` sent without an offset is
           Bangladesh time (UTC+06:00), and a report `date` is a Bangladesh calendar day.
         - **Idempotency-Key**: admissions, payments and reversals accept this header. Send one key per
