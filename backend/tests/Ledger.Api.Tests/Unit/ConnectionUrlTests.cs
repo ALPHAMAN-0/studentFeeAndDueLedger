@@ -83,6 +83,17 @@ public sealed class ConnectionUrlTests
         parsed.MaxPoolSize.Should().Be(20);
     }
 
+    [Fact]
+    public void GssEncryption_IsOff_UnlessTheConnectionStringAsksForIt()
+    {
+        var plain = new NpgsqlConnectionStringBuilder(Ledger.Api.Data.LedgerDbContext.WithLedgerDefaults("Host=h;Database=d;Username=u;Password=p"));
+        var asked = new NpgsqlConnectionStringBuilder(Ledger.Api.Data.LedgerDbContext.WithLedgerDefaults("Host=h;Database=d;GSS Encryption Mode=Require"));
+
+        plain.GssEncryptionMode.Should().Be(GssEncryptionMode.Disable);
+        plain.Password.Should().Be("p");
+        asked.GssEncryptionMode.Should().Be(GssEncryptionMode.Require);
+    }
+
     [Theory]
     [InlineData("mysql://u:p@h/db")]
     [InlineData("not a url")]

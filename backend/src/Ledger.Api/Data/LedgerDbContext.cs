@@ -1,3 +1,4 @@
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -24,7 +25,22 @@ public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) :
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
-        options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention();
+        options.UseNpgsql(WithLedgerDefaults(connectionString)).UseSnakeCaseNamingConvention();
+
+    /// <summary>
+    /// Turns GSS (Kerberos) encryption off unless the connection string asks for it. Npgsql otherwise tries it
+    /// first, and in a slim container without libgssapi it logs an alarming (but harmless) error on every start.
+    /// </summary>
+    public static string WithLedgerDefaults(string connectionString)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        if (!connectionString.Contains("GSS", StringComparison.OrdinalIgnoreCase))
+        {
+            builder.GssEncryptionMode = GssEncryptionMode.Disable;
+        }
+
+        return builder.ConnectionString;
+    }
 
     protected override void OnModelCreating(ModelBuilder model)
     {

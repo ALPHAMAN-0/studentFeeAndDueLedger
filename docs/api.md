@@ -183,9 +183,10 @@ fee they were admitted with.
 
 `201 Created` with StudentDetails. Supports `Idempotency-Key`.
 
-### 7. `GET /students`: all students, with their due
+### 7. `GET /students`: students, with their due
 
 Optional `?search=` matches part of the name (case ignored) or part of the mobile number.
+Optional `?limit=` is 1 to 500 (default 100); anything else is `400` with `errors.limit`.
 
 `200 OK` with `[StudentSummary]`, newest first.
 
@@ -225,7 +226,8 @@ if the payment does not exist. Supports `Idempotency-Key`.
 
 ### 11. `GET /branches/{branchId}/collections?date=YYYY-MM-DD`: daily collection
 
-`date` is a Bangladesh calendar day; when left out, today in Bangladesh is used.
+`date` is a Bangladesh calendar day from 2000-01-01 to 2100-12-31; when left out, today in Bangladesh is used.
+A date that is not `YYYY-MM-DD` or is outside that range is `400` with `errors.date`.
 
 ```json
 {
