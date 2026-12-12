@@ -4,7 +4,7 @@ const run = Date.now().toString(36);
 
 async function selectBranch(page: Page, branchName: string) {
   const value = await page.locator('option', { hasText: branchName }).first().getAttribute('value');
-  await page.getByLabel('Branch:').selectOption(value!);
+  await page.getByLabel('Your branch').selectOption(value!);
 }
 
 test('a cashier sets up, admits, takes and reverses a payment, and sees it in the daily collection', async ({ page }) => {
@@ -30,7 +30,7 @@ test('a cashier sets up, admits, takes and reverses a payment, and sees it in th
   await selectBranch(page, branchName);
 
   // Admission at 15%: 30,000 fee, 4,500 discount, 25,500 payable.
-  await page.getByRole('link', { name: 'ভর্তি (Admission)' }).click();
+  await page.getByRole('link', { name: 'Admission', exact: true }).click();
   await page.getByLabel('Student name').fill(studentName);
   await page.getByLabel('Mobile').fill('+880 1712-345678');
   await page.getByLabel('Program').selectOption({ label: programName });
@@ -47,7 +47,7 @@ test('a cashier sets up, admits, takes and reverses a payment, and sees it in th
   await expect(page.getByText('01712345678')).toBeVisible();
   await expect(page.getByTestId('due')).toHaveText('৳25,500');
   await page.getByLabel('Amount (taka)').fill('5000');
-  await page.getByRole('button', { name: 'টাকা নাও' }).dblclick();
+  await page.getByRole('button', { name: 'Take payment', exact: true }).dblclick();
   const saved = page.getByRole('status');
   await expect(saved).toContainText('Payment saved. Receipt no.');
   const receiptNo = (await saved.locator('strong').first().textContent())!;
@@ -57,7 +57,7 @@ test('a cashier sets up, admits, takes and reverses a payment, and sees it in th
 
   // More than the due: a plain message, no payment.
   await page.getByLabel('Amount (taka)').fill('999999');
-  await page.getByRole('button', { name: 'টাকা নাও' }).click();
+  await page.getByRole('button', { name: 'Take payment', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: /due/i }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^Reverse receipt/ })).toHaveCount(1);
 
@@ -69,7 +69,7 @@ test('a cashier sets up, admits, takes and reverses a payment, and sees it in th
   await expect(page.getByTestId('due')).toHaveText('৳25,500');
 
   // Today's collection at the branch shows the payment and its reversal.
-  await page.getByRole('link', { name: 'দৈনিক collection (Daily collection)' }).click();
+  await page.getByRole('link', { name: 'Daily collection', exact: true }).click();
   await expect(page.getByTestId('payment-count')).toHaveText('1');
   await expect(page.getByTestId('total-collected')).toHaveText('৳5,000');
   await expect(page.getByTestId('reversal-count')).toHaveText('1');

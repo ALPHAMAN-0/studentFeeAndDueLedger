@@ -67,7 +67,7 @@ describe('Take payment form', () => {
     await screen.findByText(/taking payment at/i);
   }
   const amount = () => screen.getByLabelText(/^amount/i);
-  const takeBtn = () => screen.getByRole('button', { name: /টাকা নাও|saving payment/i });
+  const takeBtn = () => screen.getByRole('button', { name: /^take payment$|saving payment/i });
 
   it('shows the branch the payment will be taken at', async () => {
     setup();
@@ -214,7 +214,7 @@ describe('Take payment form', () => {
     setup({}, { branch: null });
     view();
     await screen.findByRole('heading', { name: 'Rahim Uddin' });
-    expect(await screen.findByText(/select your branch at the top/i)).toBeInTheDocument();
+    expect(await screen.findByText(/select your branch in the menu/i)).toBeInTheDocument();
     expect(takeBtn()).toBeDisabled();
   });
 

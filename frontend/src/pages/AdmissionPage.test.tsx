@@ -125,7 +125,7 @@ describe('AdmissionPage', () => {
   it('blocks saving without a branch and tells the user why', async () => {
     mockApi({ 'GET /branches': ok([DHAKA]), 'GET /programs': ok(PROGRAMS) });
     renderApp(<AdmissionPage />);
-    expect(await screen.findByText(/select your branch at the top/i)).toBeInTheDocument();
+    expect(await screen.findByText(/select your branch in the menu/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
   });
 

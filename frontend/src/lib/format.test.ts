@@ -6,6 +6,7 @@ import {
   nowInDhakaInput,
   localInputToDhakaOffset,
   formatTaka,
+  formatCount,
 } from './format';
 
 describe('timezone is forced away from Dhaka in tests', () => {
@@ -69,5 +70,13 @@ describe('formatTaka', () => {
     expect(formatTaka(12750)).toBe('৳12,750');
     expect(formatTaka(0)).toBe('৳0');
     expect(formatTaka(10000000)).toBe('৳10,000,000');
+  });
+});
+
+describe('formatCount', () => {
+  it('groups thousands so large counts are easy to read', () => {
+    expect(formatCount(16833)).toBe('16,833');
+    expect(formatCount(1)).toBe('1');
+    expect(formatCount(0)).toBe('0');
   });
 });
