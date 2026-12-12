@@ -52,7 +52,7 @@ describe('api client', () => {
         errors: { amount: ['The amount 5,000 is more than the due 3,000.'] },
       }),
     );
-    const err = await apiRequest('/x', { method: 'POST', body: {} }).catch((e) => e);
+    const err = await apiRequest<never>('/x', { method: 'POST', body: {} }).catch((e) => e as ApiError);
     expect(err).toBeInstanceOf(ApiError);
     expect(err.message).toBe('The amount 5,000 is more than the due 3,000.');
     expect(err.status).toBe(422);
@@ -69,7 +69,7 @@ describe('api client', () => {
         errors: { Name: ['Name is required.'], mobile: ['Bad mobile.'] },
       }),
     );
-    const err: ApiError = await apiRequest('/students', { method: 'POST', body: {} }).catch((e) => e);
+    const err: ApiError = await apiRequest<never>('/students', { method: 'POST', body: {} }).catch((e) => e as ApiError);
     expect(err.fieldError('name')).toBe('Name is required.');
     expect(err.fieldError('mobile')).toBe('Bad mobile.');
     expect(err.fieldError('discountPercent')).toBeUndefined();
@@ -77,7 +77,7 @@ describe('api client', () => {
 
   it('shows the network message when the server is down', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
-    const err = await apiRequest('/branches').catch((e) => e);
+    const err = await apiRequest<never>('/branches').catch((e) => e as ApiError);
     expect(err).toBeInstanceOf(ApiError);
     expect(err.message).toBe('Cannot reach the server. Check that the backend is running, then try again.');
     expect(err.status).toBe(0);
@@ -85,14 +85,14 @@ describe('api client', () => {
 
   it('uses a generic message for non problem-details failures', async () => {
     fetchMock.mockResolvedValue(new Response('<html>boom</html>', { status: 502 }));
-    const err = await apiRequest('/branches').catch((e) => e);
+    const err = await apiRequest<never>('/branches').catch((e) => e as ApiError);
     expect(err.message).toBe('Something went wrong (HTTP 502). Please try again.');
     expect(err.status).toBe(502);
   });
 
   it('uses the generic message when JSON has no detail', async () => {
     fetchMock.mockResolvedValue(jsonResponse(500, { foo: 1 }));
-    const err = await apiRequest('/branches').catch((e) => e);
+    const err = await apiRequest<never>('/branches').catch((e) => e as ApiError);
     expect(err.message).toBe('Something went wrong (HTTP 500). Please try again.');
   });
 });

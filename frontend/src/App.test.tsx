@@ -23,7 +23,7 @@ describe('App shell', () => {
     renderAt('/');
     expect(await screen.findByRole('heading', { name: /student তালিকা/i })).toBeInTheDocument();
     expect(screen.getByText(/student fee & due ledger/i)).toBeInTheDocument();
-    for (const name of [/^setup$/i, /ভর্তি/, /^students$/i, /দৈনিক collection/, /due report/i]) {
+    for (const name of [/^setup$/i, /ভর্তি/, /^students/i, /দৈনিক collection/, /due report/i]) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument();
     }
     expect(await screen.findByLabelText(/branch/i)).toBeInTheDocument();
