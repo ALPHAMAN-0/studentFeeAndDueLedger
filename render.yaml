@@ -1,0 +1,43 @@
+# Render Blueprint: the API (Docker), its Redis-compatible cache and the UI, all on free plans.
+# PostgreSQL is on Neon (free and does not expire). Render asks for the values marked sync: false
+# when the Blueprint is created; they are never stored in this repository.
+services:
+  - type: web
+    name: fee-ledger-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: Cors__AllowedOrigins
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: fee-ledger-cache
+          property: connectionString
+
+  - type: keyvalue
+    name: fee-ledger-cache
+    plan: free
+    region: singapore
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: [] # reachable only from services in this Render account
+
+  - type: web
+    name: fee-ledger-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false

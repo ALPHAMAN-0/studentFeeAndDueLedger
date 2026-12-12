@@ -1,0 +1,59 @@
+# Local development: the whole app on one machine.
+#   docker compose up --build        UI on http://localhost:3000, API on http://localhost:8080
+#   docker compose up postgres redis  only the databases, for `dotnet run` and `npm run dev`
+# PostgreSQL uses trust authentication and only listens on 127.0.0.1, so no password is needed
+# or committed. Never use this setup for a server that others can reach.
+name: fee-ledger
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./backend
+    environment:
+      ConnectionStrings__Postgres: Host=postgres;Database=ledger;Username=ledger
+      ConnectionStrings__Redis: redis:6379
+      Cors__AllowedOrigins: http://localhost:3000,http://localhost:5173
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    environment:
+      API_BASE_URL: http://localhost:8080
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

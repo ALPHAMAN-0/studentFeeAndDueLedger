@@ -1,4 +1,8 @@
-node_modules
-dist
-coverage
-.env
+node_modules/
+dist/
+coverage/
+.vite/
+playwright-report/
+test-results/
+.env*
+!.env.example
