@@ -23,8 +23,8 @@ and due report. Every amount is whole taka and every date and time is Bangladesh
 
 It runs on free plans (Render in Singapore, Neon PostgreSQL in Singapore). The API sleeps after 15 idle
 minutes, so **the first request after a quiet spell takes up to a minute**; after that it answers in a few
-hundred milliseconds. The branches, programs and students named "E2E …" were created by the end-to-end tests
-run against the live site.
+hundred milliseconds. The live data is demo data from `scripts/seed-demo.mjs` (see [Demo data](#demo-data)):
+3 branches, 3 programs and 18 students with common Bangladeshi names and made-up mobile numbers.
 
 - [docs/api.md](docs/api.md): the API contract (every endpoint, field, status code and error code)
 - [DECISIONS.md](DECISIONS.md): assumptions, trade-offs, production changes, what is in Redis and why
@@ -63,14 +63,29 @@ Everything can be done from the UI; no Postman or database access is needed.
 
 1. **Setup**: add a branch or two, then a program with its courses and fees. A course fee can be changed
    here later; students already admitted keep the fee they were admitted at.
-2. Pick **your branch** in the dropdown at the top. It is remembered, and payments are taken at it.
+2. Pick **your branch** in the menu (on a phone, at the top of the page). It is remembered, and payments
+   are taken at it.
 3. **Admission**: name, mobile, branch, program, the courses (each with its current fee), and a
    discount % (0 to 100, up to two decimals). After saving, the screen shows each course's fee, discount
    and payable as the server calculated them.
 4. **Students**: everyone with their payable, paid and due; search by part of a name or mobile number.
    Open a student to take a payment (optionally with an earlier receive time) or reverse one.
-5. **Collections**: a branch's payments and reversals for a Bangladesh day, with the totals and the net.
-6. **Dues** (bonus): the due of the students admitted at a branch, by program.
+5. **Daily collection**: a branch's payments and reversals for a Bangladesh day, with the totals and the net.
+6. **Due report** (bonus): the due of the students admitted at a branch, by program.
+
+### Demo data
+
+To try the app with realistic data instead of an empty ledger, seed it once through the API:
+
+```bash
+node scripts/seed-demo.mjs                                   # the local API, http://localhost:8080
+node scripts/seed-demo.mjs https://fee-ledger-api-4dq0.onrender.com   # or any other API address
+```
+
+It adds 3 branches, 3 programs (Web Development, Graphic Design, Digital Marketing), 18 students with
+discounts from 0 to 20%, 27 payments over the last 12 days and 2 reversals, all through the public API, so
+every total, discount and receipt number is the API's own. It needs Node 20+ and nothing else. It stops
+without changing anything if the ledger already has a branch.
 
 ### Run the parts separately (for development)
 
@@ -136,7 +151,7 @@ dotnet test --solution Ledger.slnx
 Coverage: run `dotnet test --solution Ledger.slnx -- --coverage --coverage-output-format cobertura`.
 The last run covered 87.9% of the hand-written backend lines (82.7% of all lines, generated code included).
 
-### Frontend: 95 tests
+### Frontend: 99 tests
 
 ```bash
 cd frontend
@@ -162,6 +177,7 @@ npm run e2e
 ```
 
 To run them against the live site instead: `E2E_BASE_URL=https://fee-ledger-web-4dq0.onrender.com npx playwright test --timeout 90000`.
+This adds a branch, a program and a student named "E2E …" to the live data each time.
 
 The first test sets up a branch and a program, admits a student at 15%, double-clicks a payment (one is
 saved, receipt `…0000001`), tries to pay more than the due, reverses the payment, and checks the day's
@@ -213,6 +229,7 @@ frontend/
   src/api/             typed API client (Idempotency-Key, friendly errors)
   src/lib/             Bangladesh time and taka formatting, submission lock
 loadtest/              load-test.mjs
+scripts/               seed-demo.mjs: fills an empty ledger with demo data through the API
 docs/                  API contract, architecture, decision records, traceability
 docker-compose.yml     the whole app for local use
 render.yaml            free hosting on Render (API, Redis-compatible cache, UI)
