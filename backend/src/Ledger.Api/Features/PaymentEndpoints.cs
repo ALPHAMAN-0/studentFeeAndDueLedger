@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Ledger.Api.Contracts;
 using Ledger.Api.Data;
 using Ledger.Api.Domain;
@@ -8,9 +9,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ledger.Api.Features;
 
-public sealed record TakePaymentRequest(int? BranchId, long? Amount, string? ReceivedAt);
+public sealed record TakePaymentRequest(
+    [property: Description("The branch taking the money. Any branch can take a payment for any student; the receipt number starts with this branch's code.")] int? BranchId,
+    [property: Description("Whole taka, 1 to 10,000,000, and not more than the student's due (422 amount_exceeds_due).")] long? Amount,
+    [property: Description("Optional; now when left out. When the money was received: without an offset it is Bangladesh time, for example 2026-12-12T10:30. Cannot be in the future.")] string? ReceivedAt);
 
-public sealed record ReversePaymentRequest(string? Reason, int? BranchId);
+public sealed record ReversePaymentRequest(
+    [property: Description("Why the payment is reversed, 1 to 500 characters.")] string? Reason,
+    [property: Description("Optional: the branch doing the reversal, kept as performedAtBranch. The reversal always counts at the branch that took the payment.")] int? BranchId);
 
 /// <summary>
 /// Taking and reversing payments. Both lock the student's row (SELECT ... FOR NO KEY UPDATE) first, so payments
@@ -26,7 +32,9 @@ public static class PaymentEndpoints
     public static void MapPaymentEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/students/{studentId:int}/payments", TakePayment)
+            .WithName("TakePayment")
             .WithTags("Payments")
+            .WithRequestExample(new { branchId = 1, amount = 5000, receivedAt = "2026-12-10T10:30" })
             .WithSummary("Take a payment")
             .WithDescription("The amount cannot be more than the due (422). receivedAt without an offset is Bangladesh time and cannot be in the future. Supports Idempotency-Key.")
             .Produces<PaymentDto>(StatusCodes.Status201Created)
@@ -36,13 +44,17 @@ public static class PaymentEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         app.MapGet("/payments/{paymentId:long}", GetPayment)
+            .WithName("GetPayment")
             .WithTags("Payments")
             .WithSummary("One payment, with its reversal if it has one")
+            .WithDescription("The payment's receipt number, amount, times and branch; reversal is null until it is reversed.")
             .Produces<PaymentDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         app.MapPost("/payments/{paymentId:long}/reversal", Reverse)
+            .WithName("ReversePayment")
             .WithTags("Payments")
+            .WithRequestExample(new { reason = "Wrong amount entered", branchId = 1 })
             .WithSummary("Reverse a payment")
             .WithDescription("The payment stays on record. A payment can be reversed once (409 after that). Supports Idempotency-Key.")
             .Produces<ReversalDto>(StatusCodes.Status201Created)

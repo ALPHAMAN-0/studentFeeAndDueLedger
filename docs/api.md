@@ -6,6 +6,10 @@ optional bonus.
 
 Base URL: `http://localhost:8080` (the UI reads it from `VITE_API_BASE_URL`).
 
+To try the API in a browser, open **`/swagger`** (Swagger UI). Every endpoint there has a description, a
+description for each parameter and field, and a working example body; the page also lists the order to
+try them in. `/scalar` shows the same document, and `/openapi/v1.json` is the document itself (OpenAPI 3.1).
+
 ## Conventions
 
 - JSON in and out, `camelCase` field names.

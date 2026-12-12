@@ -18,7 +18,8 @@ and due report. Every amount is whole taka and every date and time is Bangladesh
 | --- | --- |
 | The app (UI) | https://fee-ledger-web-4dq0.onrender.com |
 | API health | https://fee-ledger-api-4dq0.onrender.com/health |
-| API reference (Scalar) | https://fee-ledger-api-4dq0.onrender.com/scalar |
+| API docs and testing (Swagger UI) | https://fee-ledger-api-4dq0.onrender.com/swagger |
+| The same docs in Scalar | https://fee-ledger-api-4dq0.onrender.com/scalar |
 
 It runs on free plans (Render in Singapore, Neon PostgreSQL in Singapore). The API sleeps after 15 idle
 minutes, so **the first request after a quiet spell takes up to a minute**; after that it answers in a few
@@ -46,7 +47,9 @@ The first build takes a few minutes. When the log shows `Now listening on: http:
 | --- | --- |
 | The app (UI) | http://localhost:3000 |
 | The API | http://localhost:8080 |
-| API reference (try every endpoint in the browser) | http://localhost:8080/scalar |
+| API docs: try every endpoint in the browser (Swagger UI) | http://localhost:8080/swagger |
+| The same docs in Scalar | http://localhost:8080/scalar |
+| The OpenAPI document | http://localhost:8080/openapi/v1.json |
 | Health check | http://localhost:8080/health |
 
 The database schema is created automatically when the API starts. To stop, press Ctrl+C, or run
@@ -84,7 +87,7 @@ The UI reads the API address from `VITE_API_BASE_URL` (see `frontend/.env.exampl
 
 ## Run the tests
 
-### Backend: 198 tests
+### Backend: 208 tests
 
 Needs the **.NET 10 SDK** and **Docker running**. The integration tests start their own PostgreSQL 17
 and Redis 7 containers through Testcontainers; they do not use the compose databases.
@@ -97,10 +100,12 @@ dotnet test --solution Ledger.slnx
 - **91 unit tests**: the discount split and half-up rounding (including 86.5 → 87, which banker's
   rounding gets wrong), discount % validation, receipt number layout, mobile numbers, the Dhaka day
   boundary (18:00 UTC), and the conversion of hosting URLs to connection strings.
-- **107 integration tests** run the real API (two instances where it matters) against real PostgreSQL and
+- **117 integration tests** run the real API (two instances where it matters) against real PostgreSQL and
   Redis. They cover every endpoint and status code, the fee snapshot after a fee change, `422` above the
   due, `409` for a second reversal, idempotent replays, reports on the Dhaka day boundary, the API
   working while Redis is down, and database triggers that refuse any change to a payment or reversal.
+  Ten of them check the API documentation: Swagger UI is served, every operation, parameter and request
+  field is described, and every example request body is accepted by the real API.
 - **Concurrency tests**: 40 parallel payments of 1,000 against a due of 25,000 sent to two app instances
   give exactly 25 payments, receipt numbers 1 to 25 with no gap or duplicate, and 15 × `422`. Ten parallel
   reversals of one payment give one `201` and nine `409`.

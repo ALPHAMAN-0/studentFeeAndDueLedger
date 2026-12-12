@@ -13,6 +13,7 @@ public static class ReportEndpoints
     public static void MapReportEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/branches/{branchId:int}/collections", Collections)
+            .WithName("GetCollectionReport")
             .WithTags("Reports")
             .WithSummary("Daily collection of a branch")
             .WithDescription("date is a Bangladesh calendar day (YYYY-MM-DD), today when left out. A payment counts on the day of its receivedAt at the branch that took it; a reversal counts on the day it was made, at the payment's branch.")
@@ -21,14 +22,18 @@ public static class ReportEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         app.MapGet("/branches/{branchId:int}/dues", Dues)
+            .WithName("GetDueReport")
             .WithTags("Reports")
             .WithSummary("Due of the students admitted at a branch, by program")
+            .WithDescription("For each program: how many students the branch admitted, what they owe in total, have paid (at any branch) and still owe.")
             .Produces<DueReportDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         app.MapGet("/health", Health)
+            .WithName("GetHealth")
             .WithTags("Health")
             .WithSummary("Database and Redis status")
+            .WithDescription("200 while the database answers, 503 when it does not. Redis being down is reported, but the API keeps working without it.")
             .Produces<HealthDto>()
             .Produces<HealthDto>(StatusCodes.Status503ServiceUnavailable);
     }

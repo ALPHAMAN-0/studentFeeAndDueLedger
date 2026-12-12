@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Ledger.Api.Contracts;
 using Ledger.Api.Data;
 using Ledger.Api.Domain;
@@ -8,13 +9,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ledger.Api.Features;
 
-public sealed record CreateBranchRequest(string? Name);
+public sealed record CreateBranchRequest(
+    [property: Description("Branch name, 1 to 100 characters, unique (case ignored).")] string? Name);
 
-public sealed record CreateProgramRequest(string? Name, List<CreateCourseRequest?>? Courses);
+public sealed record CreateProgramRequest(
+    [property: Description("Program name, 1 to 200 characters, unique (case ignored).")] string? Name,
+    [property: Description("1 to 100 courses, each with a name that is unique in the program.")] List<CreateCourseRequest?>? Courses);
 
-public sealed record CreateCourseRequest(string? Name, long? Fee);
+public sealed record CreateCourseRequest(
+    [property: Description("Course name, 1 to 100 characters.")] string? Name,
+    [property: Description("Fee in whole taka, 0 to 10,000,000.")] long? Fee);
 
-public sealed record ChangeCourseFeeRequest(long? Fee);
+public sealed record ChangeCourseFeeRequest(
+    [property: Description("The new fee in whole taka, 0 to 10,000,000. Students admitted earlier keep the fee they were admitted with.")] long? Fee);
 
 /// <summary>Branches, programs and courses: the catalog the rest of the ledger refers to.</summary>
 public static class CatalogEndpoints
@@ -26,25 +33,54 @@ public static class CatalogEndpoints
     {
         var branches = app.MapGroup("/branches").WithTags("Branches");
         branches.MapPost("/", CreateBranch)
+            .WithName("CreateBranch")
             .WithSummary("Create a branch")
+            .WithRequestExample(new { name = "Dhaka Main" })
             .WithDescription("The 3-digit branch code is assigned automatically and starts every receipt number of the branch.")
             .Produces<BranchDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
-        branches.MapGet("/", ListBranches).WithSummary("All branches, oldest first").Produces<List<BranchDto>>();
-        branches.MapGet("/{branchId:int}", GetBranch).WithSummary("One branch").Produces<BranchDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        branches.MapGet("/", ListBranches)
+            .WithName("ListBranches")
+            .WithSummary("All branches, oldest first")
+            .WithDescription("Every branch with its id, name and code. Use an id as branchId in the other requests.")
+            .Produces<List<BranchDto>>();
+        branches.MapGet("/{branchId:int}", GetBranch)
+            .WithName("GetBranch")
+            .WithSummary("One branch")
+            .WithDescription("One branch with its id, name and code.")
+            .Produces<BranchDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         var programs = app.MapGroup("/programs").WithTags("Programs");
         programs.MapPost("/", CreateProgram)
+            .WithName("CreateProgram")
             .WithSummary("Create a program with its courses")
+            .WithDescription("A program has 1 to 100 courses, each with a fee in whole taka. Change a fee later with PATCH /courses/{courseId}.")
+            .WithRequestExample(new
+            {
+                name = "Web Development - Spring 2027 Batch",
+                courses = new object[] { new { name = "Frontend", fee = 15000 }, new { name = "Backend", fee = 12500 } },
+            })
             .Produces<ProgramDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
-        programs.MapGet("/", ListPrograms).WithSummary("All programs with their courses and current fees").Produces<List<ProgramDto>>();
-        programs.MapGet("/{programId:int}", GetProgram).WithSummary("One program").Produces<ProgramDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        programs.MapGet("/", ListPrograms)
+            .WithName("ListPrograms")
+            .WithSummary("All programs with their courses and current fees")
+            .WithDescription("Served from the Redis cache when it is up. A fee change shows here at once, on every API instance.")
+            .Produces<List<ProgramDto>>();
+        programs.MapGet("/{programId:int}", GetProgram)
+            .WithName("GetProgram")
+            .WithSummary("One program")
+            .WithDescription("One program with its courses and their current fees.")
+            .Produces<ProgramDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         app.MapPatch("/courses/{courseId:int}", ChangeCourseFee)
+            .WithName("ChangeCourseFee")
             .WithTags("Programs")
+            .WithRequestExample(new { fee = 18000 })
             .WithSummary("Change a course fee")
             .WithDescription("Students admitted earlier keep the fee they were admitted with.")
             .Produces<CourseDto>()

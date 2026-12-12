@@ -40,7 +40,7 @@ public static class LedgerApi
         services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true); // handled by ApiExceptionHandler
         services.AddProblemDetails();
         services.AddExceptionHandler<ApiExceptionHandler>();
-        services.AddOpenApi();
+        services.AddLedgerOpenApi();
         services.AddCors(options => options.AddPolicy(UiCorsPolicy, policy => policy
             .WithOrigins(LedgerSettings.AllowedOrigins(config))
             .WithMethods("GET", "POST", "PATCH")
@@ -67,9 +67,10 @@ public static class LedgerApi
         app.UseStatusCodePages();
         app.UseCors(UiCorsPolicy);
 
-        app.MapOpenApi();
-        app.MapScalarApiReference(options => options.WithTitle("Student Fee & Due Ledger API"));
-        app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
+        app.UseLedgerSwaggerUi(); // /swagger: try every endpoint from the browser
+        app.MapOpenApi();          // /openapi/v1.json
+        app.MapScalarApiReference(options => options.WithTitle(OpenApiDocs.Title)); // /scalar: the same document, another reader
+        app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 
         app.MapCatalogEndpoints();
         app.MapStudentEndpoints();

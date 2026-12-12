@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using Ledger.Api.Contracts;
 using Ledger.Api.Data;
@@ -10,7 +11,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Ledger.Api.Features;
 
 public sealed record AdmitStudentRequest(
-    string? Name, string? Mobile, int? BranchId, int? ProgramId, List<int>? CourseIds, decimal? DiscountPercent);
+    [property: Description("The student's name, 1 to 100 characters.")] string? Name,
+    [property: Description("Bangladesh mobile number: 01 then 9 digits, for example 01712345678. +880, spaces and dashes are accepted.")] string? Mobile,
+    [property: Description("The branch admitting the student.")] int? BranchId,
+    [property: Description("The program.")] int? ProgramId,
+    [property: Description("One or more courses of that program, each once.")] List<int>? CourseIds,
+    [property: Description("0 to 100, at most 2 decimal places. The discount is rounded half up to whole taka and split across the courses.")] decimal? DiscountPercent);
 
 public static class StudentEndpoints
 {
@@ -18,18 +24,31 @@ public static class StudentEndpoints
     {
         var students = app.MapGroup("/students").WithTags("Students");
         students.MapPost("/", Admit)
+            .WithName("AdmitStudent")
             .WithSummary("Admit a student")
+            .WithRequestExample(new
+            {
+                name = "Rahim Uddin",
+                mobile = "01712345678",
+                branchId = 1,
+                programId = 1,
+                courseIds = new[] { 1, 2 },
+                discountPercent = 10,
+            })
             .WithDescription("Saves the fee, discount and payable of every chosen course; later fee changes do not touch them. Supports Idempotency-Key.")
             .Produces<StudentDetailsDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         students.MapGet("/", List)
+            .WithName("ListStudents")
             .WithSummary("Students with their due, newest first")
             .WithDescription("search matches part of the name (case ignored) or part of the mobile number. limit is 1 to 500 (default 100).")
             .Produces<List<StudentSummaryDto>>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
         students.MapGet("/{studentId:int}", Get)
+            .WithName("GetStudent")
             .WithSummary("A student's full account: courses, payments and reversals")
+            .WithDescription("Each course with its fee, discount and payable as admitted, the totals, and every payment with its reversal (null if not reversed).")
             .Produces<StudentDetailsDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
     }

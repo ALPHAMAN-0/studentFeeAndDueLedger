@@ -156,5 +156,5 @@ as long as the transaction it protects.
   latency, and alerts. A nightly reconciliation query would check that `total_paid` equals the sum of
   active payments for every student.
 - **Reports**: totals computed in SQL, keyset paging for long days, and a read replica if reporting grows.
-- **Idempotency keys scoped to the signed-in user**, and the API reference (`/scalar`) behind sign-in.
+- **Idempotency keys scoped to the signed-in user**, and the API docs (`/swagger`, `/scalar`) behind sign-in.
 - **Backups with point-in-time recovery**, and a tested restore.
