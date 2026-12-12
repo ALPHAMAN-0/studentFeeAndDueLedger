@@ -64,7 +64,7 @@ describe('AdmissionPage', () => {
       name: 'Rahim Uddin', mobile: '01712345678', branchId: 1, programId: 1, courseIds: [1, 2], discountPercent: 15,
     });
     expect(call.headers['Idempotency-Key']).toBeTruthy();
-    expect(within(result).getAllByText('৳12,750')).toHaveLength(4); // payable in rows plus... see totals
+    expect(within(result).getAllByText('৳12,750')).toHaveLength(2);
     expect(within(result).getByText('Total fee: ৳30,000')).toBeInTheDocument();
     expect(within(result).getByText('Total discount: ৳4,500')).toBeInTheDocument();
     expect(within(result).getByText('Total payable: ৳25,500')).toBeInTheDocument();
