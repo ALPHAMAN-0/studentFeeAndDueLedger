@@ -1,4 +1,15 @@
 export const NETWORK_MESSAGE = 'Cannot reach the server. Check that the backend is running, then try again.';
+export const TIMEOUT_MESSAGE = 'The server did not answer in time. Try again: the same request will not be saved twice.';
+// Long enough for a free-plan API that sleeps when idle to wake up (about a minute), short enough not to hang.
+const REQUEST_TIMEOUT_MS = 90_000;
+
+/** Aborts a request that gets no answer, so a button never stays on "Saving..." for ever. */
+function timeoutSignal(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(new DOMException('The operation timed out.', 'TimeoutError')), ms);
+  return controller.signal;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -43,17 +54,25 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       method: options.method ?? 'GET',
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: timeoutSignal(REQUEST_TIMEOUT_MS),
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      throw new ApiError(TIMEOUT_MESSAGE, 0, 'timeout');
+    }
     throw new ApiError(NETWORK_MESSAGE, 0, 'network_error');
   }
 
+  const generic = `Something went wrong (HTTP ${response.status}). Please try again.`;
   if (response.ok) {
     if (response.status === 204) return undefined as T;
-    return (await response.json()) as T;
+    try {
+      return (await response.json()) as T;
+    } catch {
+      throw new ApiError(generic, response.status); // for example an HTML page from a proxy
+    }
   }
 
-  const generic = `Something went wrong (HTTP ${response.status}). Please try again.`;
   let problem: { detail?: unknown; code?: unknown; errors?: unknown } | null = null;
   try {
     problem = await response.json();

@@ -113,7 +113,7 @@ function PaymentForm({ student }: { student: StudentDetails }) {
         <div className="field">
           <label>
             Amount (taka){' '}
-            <input type="number" min={1} step={1} value={amount} disabled={blocked}
+            <input type="number" min={1} step={1} value={amount} disabled={blocked || pay.isPending}
               onChange={(e) => { setAmount(e.target.value); edited(); }} />
           </label>
           <FieldError error={pay.error} field="amount" />
@@ -121,7 +121,7 @@ function PaymentForm({ student }: { student: StudentDetails }) {
         <div className="field">
           <label>
             Received at (Bangladesh time, optional){' '}
-            <input type="datetime-local" value={receivedAt} max={nowInDhakaInput()} disabled={blocked}
+            <input type="datetime-local" value={receivedAt} max={nowInDhakaInput()} disabled={blocked || pay.isPending}
               onChange={(e) => { setReceivedAt(e.target.value); edited(); }} />
           </label>
           <FieldError error={pay.error} field="receivedAt" />
@@ -206,6 +206,10 @@ function ReverseForm({ payment, studentId, onClose }: { payment: Payment; studen
   });
   const trimmed = reason.trim();
 
+  // The branch is part of the request body, so a different branch is a different request with a new key.
+  const branchId = selectedBranch?.id;
+  useEffect(() => { key.reset(); }, [branchId, key]);
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!trimmed || !lock.acquire()) return;
@@ -216,7 +220,7 @@ function ReverseForm({ payment, studentId, onClose }: { payment: Payment; studen
     <form onSubmit={submit} className="reverse-form" noValidate>
       <label>
         Reason for reversing receipt {payment.receiptNo}{' '}
-        <input value={reason} maxLength={500} onChange={(e) => { setReason(e.target.value); key.reset(); reverse.reset(); }} />
+        <input value={reason} maxLength={500} disabled={reverse.isPending} onChange={(e) => { setReason(e.target.value); key.reset(); reverse.reset(); }} />
       </label>{' '}
       <button type="submit" disabled={!trimmed || reverse.isPending}>
         {reverse.isPending ? 'Reversing...' : 'Confirm reverse'}

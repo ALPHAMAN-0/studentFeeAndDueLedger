@@ -70,6 +70,8 @@ export function AdmissionPage() {
           <Loading what="branches" />
         ) : (
           <form onSubmit={submit} noValidate>
+            {/* Locked while saving: an edit mid-request would swap the Idempotency-Key before the outcome is known. */}
+            <fieldset className="bare" disabled={admit.isPending}>
             {!selectedBranch && (
               <p className="warning">Select your branch at the top of the page before admitting a student.</p>
             )}
@@ -126,6 +128,7 @@ export function AdmissionPage() {
               {problems.discount && <span className="field-error">{problems.discount}</span>}
               <FieldError error={admit.error} field="discountPercent" />
             </div>
+            </fieldset>
             <ErrorMessage error={admit.error} />
             <FieldError error={admit.error} field="branchId" />
             <button type="submit" disabled={admit.isPending || !selectedBranch}>

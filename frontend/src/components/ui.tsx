@@ -30,19 +30,34 @@ export function QueryState({
   what,
   children,
 }: {
-  query: { isLoading: boolean; error: unknown; refetch: () => unknown };
+  query: { isLoading: boolean; error: unknown; data?: unknown; refetch: () => unknown };
   what: string;
   children: ReactNode;
 }) {
   if (query.isLoading) return <Loading what={what} />;
-  if (query.error)
+  const retry = (
+    <button type="button" onClick={() => query.refetch()}>
+      Try again
+    </button>
+  );
+  if (query.error && query.data === undefined)
     return (
       <div>
         <ErrorMessage error={query.error} />
-        <button type="button" onClick={() => query.refetch()}>
-          Try again
-        </button>
+        {retry}
       </div>
     );
-  return <>{children}</>;
+  // Only a refresh failed: keep what is on screen (it may hold a receipt just saved) and say so.
+  return (
+    <>
+      {query.error ? (
+        <div className="refresh-error">
+          <ErrorMessage error={query.error} />
+          <p className="muted">The figures below may be out of date.</p>
+          {retry}
+        </div>
+      ) : null}
+      {children}
+    </>
+  );
 }
