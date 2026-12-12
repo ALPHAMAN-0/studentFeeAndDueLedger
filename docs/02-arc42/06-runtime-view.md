@@ -12,7 +12,7 @@ sequenceDiagram
     participant UI as Web UI
     participant API as Ledger API
     participant DB as Ledger Database
-    Cashier->>UI: Enters 5000, clicks টাকা নাও
+    Cashier->>UI: Enters 5000, clicks Take payment
     UI->>UI: Locks the button, takes this submission's Idempotency-Key
     UI->>API: POST /students/7/payments {branchId, amount}, Idempotency-Key
     API->>API: Validates amount, branch and receivedAt
