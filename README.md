@@ -12,6 +12,19 @@ and due report. Every amount is whole taka and every date and time is Bangladesh
 | Frontend | React 19, TypeScript, Vite 8, React Router 7, TanStack Query 5 |
 | Tests | xUnit v3, Testcontainers (real PostgreSQL and Redis), WebApplicationFactory, AwesomeAssertions, FakeTimeProvider; Vitest 5 and React Testing Library |
 
+## Live demo
+
+| What | Address |
+| --- | --- |
+| The app (UI) | https://fee-ledger-web-4dq0.onrender.com |
+| API health | https://fee-ledger-api-4dq0.onrender.com/health |
+| API reference (Scalar) | https://fee-ledger-api-4dq0.onrender.com/scalar |
+
+It runs on free plans (Render in Singapore, Neon PostgreSQL in Singapore). The API sleeps after 15 idle
+minutes, so **the first request after a quiet spell takes up to a minute**; after that it answers in a few
+hundred milliseconds. The branches, programs and students named "E2E …" were created by the end-to-end tests
+run against the live site.
+
 - [docs/api.md](docs/api.md): the API contract (every endpoint, field, status code and error code)
 - [DECISIONS.md](DECISIONS.md): assumptions, trade-offs, production changes, what is in Redis and why
 - [AI_USAGE.md](AI_USAGE.md): which AI tools were used for what, and the mistakes they made
@@ -120,6 +133,8 @@ npx playwright install chromium                  # once, downloads the browser
 npm run e2e
 ```
 
+To run them against the live site instead: `E2E_BASE_URL=https://fee-ledger-web-4dq0.onrender.com npx playwright test --timeout 90000`.
+
 The first test sets up a branch and a program, admits a student at 15%, double-clicks a payment (one is
 saved, receipt `…0000001`), tries to pay more than the due, reverses the payment, and checks the day's
 collection report. The second blocks the API and checks that the page shows a plain message, not a blank
@@ -194,4 +209,8 @@ does not expire.
    that takes up to a minute.
 
 The service names in `render.yaml` decide the two addresses. If Render adds a suffix because a name is
-taken, put the real addresses in the two settings and redeploy.
+taken, put the real addresses in the two settings and redeploy. (The live demo above got the suffix `-4dq0`.)
+
+The same steps work from a terminal with the official CLIs (`neonctl` and `render`): `neonctl projects create`,
+`neonctl connection-string --pooled false`, then `render ea blueprints create --repo <this repository>` and
+`render ea blueprints approve <id>`, which reads the three settings from a JSON file or standard input.

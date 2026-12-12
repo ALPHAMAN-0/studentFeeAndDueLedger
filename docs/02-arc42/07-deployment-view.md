@@ -17,7 +17,7 @@ Where the containers run and how they are configured. Diagrams: [C4 deployment](
 | Local (Docker Compose) | UI `http://localhost:3000`, API `http://localhost:8080`, API reference `/scalar` |
 | Local development | `dotnet run` (API on 8080) and `npm run dev` (UI on 5173) with the compose databases |
 | Tests | Testcontainers starts its own PostgreSQL and Redis per test run |
-| Hosted | The Render service addresses (`*.onrender.com`) |
+| Hosted (live demo, deployed 2026-12-12) | UI `https://fee-ledger-web-4dq0.onrender.com`, API `https://fee-ledger-api-4dq0.onrender.com` (Render, Singapore), database on Neon (Singapore) |
 
 ## Build and run
 

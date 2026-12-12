@@ -78,7 +78,10 @@ test('a cashier sets up, admits, takes and reverses a payment, and sees it in th
 });
 
 test('shows a plain message, not a blank page, when the server cannot be reached', async ({ page }) => {
-  await page.route(/:8080\//, (route) => route.abort('connectionrefused'));
+  // Every API call is a fetch; the page and its scripts are not. Works locally and against the live site.
+  await page.route('**/*', (route) =>
+    route.request().resourceType() === 'fetch' ? route.abort('connectionrefused') : route.continue(),
+  );
   await page.goto('/students');
 
   await expect(page.getByText('Cannot reach the server', { exact: false }).first()).toBeVisible();
